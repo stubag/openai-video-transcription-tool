@@ -9,6 +9,10 @@
         #transcribedText{
             overflow: scroll;
         }
+
+        #transcriptionProgressBar {
+            visibility: hidden;
+        }
     </style>
 </head>
 <body>
@@ -19,11 +23,15 @@
                 <video id="videoPreview" controls class="w-100"></video>
                 <h2 class="mt-4">Upload Video</h2>
                 <input type="file" id="videoUpload" class="form-control" />
+                <div class="progress" id="transcriptionProgressBar">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+                </div>
                 <button id="transcribeButton" type="button" class="btn btn-primary mt-2">Transcribe</button>
             </div>
             <div class="col-lg-6">
                 <h2>Transcribed Text</h2>
-                <div id="transcribedText" class="border border-primary h-100"></div>
+                <!---<div id="transcribedText" class="border border-primary h-100"></div>--->
+                <textarea cols="60" id="transcribedText"></textarea>
             </div>
         </div>
     </div>
@@ -33,7 +41,56 @@
 
     <!-- Custom JavaScript -->
     <script>
-        
+        const videoUpload = document.querySelector('#videoUpload');
+        const videoPreview = document.querySelector('#videoPreview');
+        const transcribeButton = document.querySelector('#transcribeButton');
+        const trasncribedText = document.querySelector('#trasncribedText');
+        const transcriptionProgressBar = document.querySelector('#transcriptionProgressBar');
+
+        let selectedFile;
+
+
+        videoUpload.addEventListener("change", function(e){
+            if (e.target.files && e.target.files.length > 0) {
+                console.log('here');
+                selectedFile = e.target.files[0];
+                let selectedVideo = URL.createObjectURL(selectedFile);
+                videoPreview.src = selectedVideo;
+            }
+        })
+
+
+
+
+        async function transcribeVideo() {
+
+            let formData = new FormData();
+            formData.append('file', selectedFile);
+            //console.log(formData);
+            transcriptionProgressBar.style.visibility = "visible";
+            
+            try {
+                let response = await axios.post('http://localhost:1330/transcribe', formData, {
+                    headers: {
+                        'Content-Type' : 'multipart/form-data'
+                    }
+                })
+
+                if (response.data) {
+                    displayTranscription(response);
+                }
+            } catch (e) {
+                console.log(e);
+                alert('Transcription failed');
+            }
+            transcriptionProgressBar.style.visibility = "hidden";    
+        }
+
+        transcribeButton.addEventListener('click', transcribeVideo);
+
+        function displayTranscription(response) {
+            transcribedText.value = response.data.text;
+        }
     </script>
 </body>
 </html>
